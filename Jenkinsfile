@@ -14,7 +14,6 @@ pipeline {
         stage('Récupération du projet') {
             steps {
                 git branch: 'main',
-                    credentialsId: 'github-creds',
                     url: 'https://github.com/AmineBouchnatEsprit/DevOps.git'
             }
         }
@@ -26,11 +25,38 @@ pipeline {
                 }
             }
         }
+
+        stage('Création de l\'image Docker') {
+            steps {
+                dir('backend') {
+                    sh "docker build -t studentmang-app:${BUILD_NUMBER} -t studentmang-app:latest ."
+                }
+            }
+        }
+
+        stage('Push de l\'image sur Docker Hub') {
+            steps {
+                withCredentials([usernamePassword(credentialsId: 'dockerhub-creds',
+                                                  usernameVariable: 'DH_USER',
+                                                  passwordVariable: 'DH_PASS')]) {
+                    sh '''
+                        echo "$DH_PASS" | docker login -u "$DH_USER" --password-stdin
+                        docker tag studentmang-app:$BUILD_NUMBER $DH_USER/studentmang-app:$BUILD_NUMBER
+                        docker tag studentmang-app:latest $DH_USER/studentmang-app:latest
+                        docker push $DH_USER/studentmang-app:$BUILD_NUMBER
+                        docker push $DH_USER/studentmang-app:latest
+                    '''
+                }
+            }
+        }
     }
 
     post {
         success {
             archiveArtifacts artifacts: 'backend/target/*.jar', fingerprint: true
+        }
+        always {
+            sh 'docker logout || true'
         }
     }
 }
