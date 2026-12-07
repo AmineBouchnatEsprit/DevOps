@@ -1,5 +1,6 @@
 package tn.esprit.backend.service.impl;
 
+import jakarta.persistence.EntityNotFoundException;
 import lombok.AllArgsConstructor;
 import org.springframework.stereotype.Service;
 import tn.esprit.backend.entity.Projet;
@@ -12,7 +13,7 @@ import java.util.List;
 @AllArgsConstructor
 public class ProjetServiceImpl implements IProjetService {
 
-    ProjetRepository projetRepository;
+    private final ProjetRepository projetRepository;
 
     @Override
     public Projet addProjet(Projet projet) {
@@ -21,7 +22,10 @@ public class ProjetServiceImpl implements IProjetService {
 
     @Override
     public Projet updateProjet(Projet projet) {
-        return projetRepository.save(projet);
+        Projet existant = projetRepository.findById(projet.getId())
+                .orElseThrow(() -> new EntityNotFoundException("Projet introuvable : " + projet.getId()));
+        existant.setSujet(projet.getSujet());
+        return projetRepository.save(existant);
     }
 
     @Override

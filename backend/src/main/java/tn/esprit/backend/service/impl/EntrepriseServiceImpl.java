@@ -1,5 +1,6 @@
 package tn.esprit.backend.service.impl;
 
+import jakarta.persistence.EntityNotFoundException;
 import lombok.AllArgsConstructor;
 import org.springframework.stereotype.Service;
 import tn.esprit.backend.entity.Entreprise;
@@ -12,7 +13,7 @@ import java.util.List;
 @AllArgsConstructor
 public class EntrepriseServiceImpl implements IEntrepriseService {
 
-    EntrepriseRepository entrepriseRepository;
+    private final EntrepriseRepository entrepriseRepository;
 
     @Override
     public Entreprise addEntreprise(Entreprise entreprise) {
@@ -21,7 +22,11 @@ public class EntrepriseServiceImpl implements IEntrepriseService {
 
     @Override
     public Entreprise updateEntreprise(Entreprise entreprise) {
-        return entrepriseRepository.save(entreprise);
+        Entreprise existant = entrepriseRepository.findById(entreprise.getId())
+                .orElseThrow(() -> new EntityNotFoundException("Entreprise introuvable : " + entreprise.getId()));
+        existant.setNom(entreprise.getNom());
+        existant.setAdresse(entreprise.getAdresse());
+        return entrepriseRepository.save(existant);
     }
 
     @Override
